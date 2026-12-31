@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"schichtplaner/internal/domain"
 	"schichtplaner/internal/store"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -102,6 +103,12 @@ func addShift(t *testing.T, a *Server, date, shift, name string) {
 	call(t, a, http.MethodPost, "/api/schicht", mustJSON(map[string]any{
 		"dates": []string{date}, "schicht": shift, "name": name, "action": "add",
 	}))
+	// An Feiertagen und bei Konflikten fragt die App nach, statt einzutragen.
+	// Ohne diese Prüfung liefe der Test mit einem leeren Tag weiter und
+	// scheiterte erst viel später an einer falschen Zahl.
+	if !slices.Contains(entered(t, a, date, shift), name) {
+		t.Fatalf("addShift: %s steht am %s nicht in %s - Feiertag oder Konflikt?", name, date, shift)
+	}
 }
 
 // ── Frontend contracts ────────────────────────────────────────────────────────
@@ -678,8 +685,7 @@ func TestRufbereitschaftFragtNie(t *testing.T) {
 	a := newTestApp(t)
 	addEmployee(t, a, "Anna", "DE")
 	// Rufbereitschaft läuft neben jeder Arbeitsschicht her - egal welcher.
-	for _, shift := range []string{"frueh", "normal", "spaet"} {
-		date := "2026-07-0" + string(rune('1'+len(shift)%3))
+	for date, shift := range map[string]string{"2026-07-01": "frueh", "2026-07-02": "normal", "2026-07-03": "spaet"} {
 		addShift(t, a, date, shift, "Anna")
 		res := call(t, a, http.MethodPost, "/api/schicht",
 			`{"dates":["`+date+`"],"schicht":"rufbereitschaft","name":"Anna","action":"add"}`)
