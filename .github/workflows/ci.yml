@@ -1,0 +1,76 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Die Läufe bauen und prüfen nur - geschrieben wird in das Repo nichts.
+permissions:
+  contents: read
+
+# Ein neuer Lauf desselben PR verwirft einen noch laufenden alten,
+# auf main wird jeder Lauf zu Ende gerechnet.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Die Anwendung ist ein Windows-Programm (Wails-Fenster, WebView2, eine
+  # einzelne .exe). Gebaut wird darum auf Windows: dort stimmen auch die
+  # Dateinamen, die LF/CRLF-Umgänge und das reine-Go-SQLite mit dem
+  # späteren Betrieb überein.
+  go:
+    name: Go (gofmt, vet, Test, Übersetzung)
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: true          # Modul- und Build-Cache aus go.mod/go.sum
+
+      - name: gofmt
+        shell: pwsh
+        run: |
+          $dateien = gofmt -l .
+          if ($dateien) {
+            Write-Host "Diese Dateien sind nicht formatiert (gofmt -w <Datei>):"
+            $dateien | ForEach-Object { Write-Host "  $_" }
+            exit 1
+          }
+
+      - name: go vet
+        run: go vet ./...
+
+      - name: go test
+        run: go test ./...
+
+      # Übersetzungslauf des Programms: kompiliert main.go samt allen
+      # Paketen unter internal/ und der eingebetteten Oberfläche.
+      - name: Übersetzung
+        run: go build -o build/bin/Schichtplaner.exe .
+
+  # Eigenständig neben dem Go-Lauf: die Oberfläche braucht Node statt Go
+  # und soll deren Ergebnis nicht verdecken.
+  oberflaeche:
+    name: Oberfläche (Typprüfung, Tests)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Abhängigkeiten
+        run: npm ci
+
+      # npm test führt über "pretest" zuerst die Typprüfung aus.
+      - name: Typprüfung und Tests
+        run: npm test
