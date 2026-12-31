@@ -84,6 +84,10 @@ func EmptySlot() DaySlot {
 
 // Normalize füllt auf, was eine ältere oder von Hand bearbeitete Datei
 // vermissen lässt - damit niemand weiter oben mit nil-Karten rechnen muss.
+//
+// Das Soll bleibt unberührt: hier lässt sich "überall 0" nicht mehr von "nicht
+// angegeben" unterscheiden. Wer einen Plan einliest, beginnt deshalb mit
+// DefaultData - dann bleibt die Vorgabe nur stehen, wo die Datei nichts sagt.
 func Normalize(d *AppData) {
 	if d.Schichten == nil {
 		d.Schichten = map[string]DaySlot{}
@@ -99,9 +103,6 @@ func Normalize(d *AppData) {
 	}
 	if d.Mitarbeiter == nil {
 		d.Mitarbeiter = []Employee{}
-	}
-	if d.Soll == (SollBesetzung{}) {
-		d.Soll = SollBesetzung{Frueh: 1, Normal: 0, Spaet: 1, Rufbereitschaft: 1}
 	}
 	d.RufKW = UnwrapRufKW(d.RufKW)
 

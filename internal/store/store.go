@@ -154,7 +154,7 @@ func (s *Store) importLegacyJSON(ctx context.Context) error {
 	if err != nil {
 		return nil // no legacy file, nothing to do
 	}
-	var d domain.AppData
+	d := domain.DefaultData()
 	if err := json.Unmarshal(raw, &d); err != nil {
 		return fmt.Errorf("%s ist kein gültiges JSON: %w", legacyFileName, err)
 	}

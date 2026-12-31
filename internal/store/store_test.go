@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"schichtplaner/internal/domain"
 	"testing"
 )
 
@@ -50,5 +51,38 @@ func TestAlterPlanWirdGenauEinmalUebernommen(t *testing.T) {
 	}
 	if len(d.Mitarbeiter) != 0 {
 		t.Fatalf("legacy JSON was imported a second time: %#v", d.Mitarbeiter)
+	}
+}
+
+// Ein ausdrückliches Soll von 0 wird übernommen, ein fehlendes bekommt die
+// Vorgabe.
+func TestAlterPlanUnterscheidetNullVonFehlendemSoll(t *testing.T) {
+	faelle := map[string]struct {
+		json string
+		want domain.SollBesetzung
+	}{
+		"überall 0": {`{"soll":{"frueh":0,"normal":0,"spaet":0,"rufbereitschaft":0}}`, domain.SollBesetzung{}},
+		"fehlt":     {`{}`, domain.DefaultData().Soll},
+		"null":      {`{"soll":null}`, domain.DefaultData().Soll},
+	}
+	for name, fall := range faelle {
+		t.Run(name, func(t *testing.T) {
+			folder := t.TempDir()
+			if err := os.WriteFile(filepath.Join(folder, legacyFileName), []byte(fall.json), 0644); err != nil {
+				t.Fatal(err)
+			}
+			s, err := Open(t.Context(), folder)
+			if err != nil {
+				t.Fatalf("Open: %v", err)
+			}
+			defer s.Close()
+			d, err := s.Load(t.Context())
+			if err != nil {
+				t.Fatalf("Load: %v", err)
+			}
+			if d.Soll != fall.want {
+				t.Fatalf("Soll: %#v, erwartet %#v", d.Soll, fall.want)
+			}
+		})
 	}
 }

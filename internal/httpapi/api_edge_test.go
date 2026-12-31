@@ -146,6 +146,21 @@ func TestSollWirdGespeichertUndNullBleibtNull(t *testing.T) {
 
 // ── Notiz ─────────────────────────────────────────────────────────────────────
 
+// Alle Schichten auf 0 heisst "nichts anmahnen" und ist nicht dasselbe wie
+// "nie eingestellt".
+func TestSollUeberallNullBleibtNull(t *testing.T) {
+	a := newTestApp(t)
+	call(t, a, http.MethodPost, "/api/soll",
+		`{"frueh":0,"normal":0,"spaet":0,"rufbereitschaft":0}`)
+
+	soll := call(t, a, http.MethodGet, "/api/data", "")["soll"].(map[string]any)
+	for schicht, wert := range soll {
+		if wert != 0.0 {
+			t.Errorf("%s haette 0 bleiben muessen, ist: %v", schicht, wert)
+		}
+	}
+}
+
 func TestNotizSchreibenAendernLeeren(t *testing.T) {
 	a := newTestApp(t)
 	notiz := func() string {
