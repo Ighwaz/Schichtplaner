@@ -279,8 +279,9 @@ func TestNormalizeSiebtUnbrauchbaresAus(t *testing.T) {
 	if leer.Schichten == nil || leer.Templates == nil || leer.RufKW == nil || leer.Mitarbeiter == nil {
 		t.Fatalf("Grundform fehlt: %#v", leer)
 	}
-	if leer.Soll.Frueh != 1 || leer.Soll.Normal != 0 {
-		t.Fatalf("Soll-Vorgabe: %#v", leer.Soll)
+	// Ein Soll von 0 ist eine gültige Einstellung und bleibt stehen.
+	if leer.Soll != (SollBesetzung{}) {
+		t.Fatalf("Soll wurde überschrieben: %#v", leer.Soll)
 	}
 }
 

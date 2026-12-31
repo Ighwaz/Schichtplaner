@@ -152,7 +152,7 @@ func (srv *Server) handleImportData(w http.ResponseWriter, r *http.Request) {
 	}
 	defer file.Close()
 
-	var d domain.AppData
+	d := domain.DefaultData()
 	if err := json.NewDecoder(file).Decode(&d); err != nil {
 		writeJSON(w, map[string]string{"error": "Ungültiges JSON: " + err.Error()})
 		return

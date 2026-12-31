@@ -342,6 +342,21 @@ func TestSicherungWeistUnbrauchbaresAb(t *testing.T) {
 	}
 }
 
+func TestSicherungUnterscheidetNullVonFehlendemSoll(t *testing.T) {
+	a := newTestApp(t)
+	frueh := func() any {
+		return call(t, a, http.MethodGet, "/api/data", "")["soll"].(map[string]any)["frueh"]
+	}
+	datenImport(t, a, `{"soll":{"frueh":0,"normal":0,"spaet":0,"rufbereitschaft":0}}`)
+	if got := frueh(); got != 0.0 {
+		t.Errorf("ausdrückliche 0 wurde zu %v", got)
+	}
+	datenImport(t, a, `{}`)
+	if got := frueh(); got != 1.0 {
+		t.Errorf("ohne Soll gilt die Vorgabe 1, bekommen: %v", got)
+	}
+}
+
 func TestSicherungSiebtNamenloseUndUnsinnigeTageAus(t *testing.T) {
 	a := newTestApp(t)
 	datenImport(t, a, `{"mitarbeiter":[{"name":"Anna","team":"DE"},{"name":"","team":"DE"},`+
